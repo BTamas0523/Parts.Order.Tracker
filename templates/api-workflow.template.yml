@@ -1,7 +1,7 @@
 # =====================================================================
 #  API DEPLOY WORKFLOW  (ASP.NET Core -> Azure App Service, Windows)
 # =====================================================================
-#  YOU ONLY EDIT THE "STEP 4 - EDIT HERE" BLOCK BELOW. Nothing else.
+#  YOU ONLY CHANGE THE LINES MARKED  <-- CHANGE ME  (4 lines). Nothing else.
 #
 #  STEP 1 - AZURE PORTAL: create the App Service
 #    Create a resource -> Web App
@@ -24,11 +24,14 @@
 #  STEP 3 - YOUR REPO: replace Azure's workflow with this one
 #    a) Open the workflow file Azure created in .github/workflows/
 #       (name starts with main_<your-app-name>...).
-#    b) In the "Login to Azure" step copy the 3 secret NAMES
+#    b) In its "Login to Azure" step, note the 3 secret NAMES
 #       (the text after  secrets.  e.g. AZUREAPPSERVICE_CLIENTID_0AC13...).
 #    c) Replace ALL content of that file with this template.
 #
-#  STEP 4 - fill in the "EDIT HERE" block below.
+#  STEP 4 - change the 4 lines marked  <-- CHANGE ME  in this file:
+#      AZURE_WEBAPP_NAME  (top)  = App Service name from step 1
+#      client-id / tenant-id / subscription-id  ("Login to Azure" step)
+#        = replace only the CHANGE_ME secret names with the names from 3b
 #
 #  STEP 5 - GITHUB: Repo -> Settings -> Secrets and variables -> Actions
 #    -> New repository secret. Create these (exact names). The workflow
@@ -36,8 +39,9 @@
 #      MONGODB__CONNECTIONSTRING        = MongoDB connection string
 #      MONGODB__DATABASENAME            = database name
 #      AZUREAD__TENANTID                = Entra tenant ID
-#      AZUREAD__CLIENTID                = API app registration client ID
-#                                         (NOT the frontend app's ID)
+#      AZUREAD__CLIENTID                = Entra app registration client ID
+#                                         (SAME app as the UI, the one that
+#                                         exposes api://<id>/access_as_user)
 #      AZURE__SIGNALR__CONNECTIONSTRING = Azure SignalR -> Keys -> Connection string
 #      CORS__ALLOWEDORIGINS__0          = your UI url, e.g.
 #                                         https://xxx.azurestaticapps.net
@@ -58,20 +62,9 @@ on:
   workflow_dispatch:   # lets you start it manually from the Actions tab
 
 env:
-  # ===================== STEP 4 - EDIT HERE ==========================
-  # App Service name from step 1:
-  AZURE_WEBAPP_NAME: your-app-service-name
-
-  # Secret NAMES from step 3b (the names, NOT the values):
-  CLIENTID_SECRET_NAME: AZUREAPPSERVICE_CLIENTID_CHANGE_ME
-  TENANTID_SECRET_NAME: AZUREAPPSERVICE_TENANTID_CHANGE_ME
-  SUBSCRIPTIONID_SECRET_NAME: AZUREAPPSERVICE_SUBSCRIPTIONID_CHANGE_ME
-
-  # Usually no change needed if you use the workshop repo:
+  AZURE_WEBAPP_NAME: your-app-service-name   # <-- CHANGE ME (App Service name, e.g. sapi-api)
   API_PROJECT: WebApi/PartsOrderTracker.Api/PartsOrderTracker.Api.csproj
   DOTNET_VERSION: '10.0.x'
-  # =================== END OF EDIT HERE ==============================
-  # Do not change anything below this line.
 
 jobs:
   build:
@@ -117,9 +110,9 @@ jobs:
       - name: Login to Azure
         uses: azure/login@v2
         with:
-          client-id: ${{ secrets[env.CLIENTID_SECRET_NAME] }}
-          tenant-id: ${{ secrets[env.TENANTID_SECRET_NAME] }}
-          subscription-id: ${{ secrets[env.SUBSCRIPTIONID_SECRET_NAME] }}
+          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_CHANGE_ME }}                # <-- CHANGE ME
+          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_CHANGE_ME }}                # <-- CHANGE ME
+          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_CHANGE_ME }}    # <-- CHANGE ME
 
       - name: Copy GitHub secrets to App Service settings
         uses: azure/appservice-settings@v1

@@ -1,7 +1,7 @@
 # =====================================================================
 #  UI DEPLOY WORKFLOW  (Blazor WebAssembly -> Azure Static Web Apps)
 # =====================================================================
-#  YOU ONLY EDIT THE "STEP 4 - EDIT HERE" BLOCK BELOW. Nothing else.
+#  YOU ONLY CHANGE THE LINE MARKED  <-- CHANGE ME  (1 line). Nothing else.
 #
 #  STEP 1 - AZURE PORTAL: create the Static Web App
 #    Create a resource -> Static Web App
@@ -17,9 +17,11 @@
 #    Repo -> Settings -> Secrets and variables -> Actions
 #    -> New repository secret. Create these 4 (exact names):
 #      ENTRA_TENANT_ID  = Entra ID -> Overview -> Tenant ID
-#      ENTRA_CLIENT_ID  = Entra ID -> App registrations -> UI app -> Client ID
+#      ENTRA_CLIENT_ID  = Entra ID -> App registrations -> your app -> Client ID
+#                         (one app registration for UI + API)
 #      API_BASE_URL     = https://<your-api-app-service>.azurewebsites.net
-#      API_SCOPE        = api://<api-client-id>/<scope-name>
+#      API_SCOPE        = api://<same-client-id>/access_as_user
+#                         (full value, from the app's "Expose an API" page)
 #
 #  STEP 3 - YOUR REPO: replace Azure's workflow with this one
 #    a) Open the workflow file Azure created in .github/workflows/
@@ -29,7 +31,8 @@
 #       AZURE_STATIC_WEB_APPS_API_TOKEN_LEMON_FOREST_0EF155A1E
 #    c) Replace ALL content of that file with this template.
 #
-#  STEP 4 - fill in the "EDIT HERE" block below (paste the name from 3b).
+#  STEP 4 - in the "Deploy to Static Web App" step at the bottom, replace
+#    AZURE_STATIC_WEB_APPS_API_TOKEN_CHANGE_ME with the name from 3b.
 #
 #  STEP 5 - commit + push to main. Watch it run: GitHub -> Actions tab.
 #
@@ -47,16 +50,9 @@ on:
   workflow_dispatch:   # lets you start it manually from the Actions tab
 
 env:
-  # ===================== STEP 4 - EDIT HERE ==========================
-  # Secret NAME from step 3b (the name, NOT the token value):
-  SWA_TOKEN_SECRET_NAME: AZURE_STATIC_WEB_APPS_API_TOKEN_CHANGE_ME
-
-  # Usually no change needed if you use the workshop repo:
-  UI_PROJECT: UI/UI.csproj                       # path to the Blazor .csproj
-  UI_SETTINGS_FILE: UI/wwwroot/appsettings.json  # generated during build
+  UI_PROJECT: UI/UI.csproj
+  UI_SETTINGS_FILE: UI/wwwroot/appsettings.json
   DOTNET_VERSION: '10.0.x'
-  # =================== END OF EDIT HERE ==============================
-  # Do not change anything below this line.
 
 jobs:
   build_and_deploy:
@@ -104,7 +100,7 @@ jobs:
       - name: Deploy to Static Web App
         uses: Azure/static-web-apps-deploy@v1
         with:
-          azure_static_web_apps_api_token: ${{ secrets[env.SWA_TOKEN_SECRET_NAME] }}
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_CHANGE_ME }}   # <-- CHANGE ME
           github_id_token: ${{ steps.idtoken.outputs.result }}
           action: upload
           skip_app_build: true

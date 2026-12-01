@@ -1,20 +1,43 @@
 # =====================================================================
-# API WORKFLOW TEMPLATE (Azure App Service)
+#  API DEPLOY WORKFLOW  (ASP.NET Core -> Azure App Service, Windows)
 # =====================================================================
-# 1. AZURE: Create an App Service (Publish: Code, Runtime stack: .NET 10,
-#    OS: Windows - needed for WebJobs). Do NOT
-#    Note the App Service name.
-# 2. AZURE: App Service -> Overview -> "Get publish profile" (downloads a
-#    .PublishSettings file). Open it in a text editor and copy ALL content.
-#    (If disabled: Settings -> Configuration -> General settings ->
-#    turn "SCM Basic Auth Publishing Credentials" ON, save, then retry.)
-# 3. GITHUB: Repo -> Settings -> Secrets and variables -> Actions ->
-#    New repository secret
-#       Name:  AZURE_WEBAPP_PUBLISH_PROFILE
-#       Value: (paste the publish profile content)
-# 4. Copy this file to .github/workflows/api.yml
-# 5. Change ONLY the values in the "CHANGE ME" block below.
-# 6. Commit and push to main. Check the Actions tab.
+#  YOU ONLY EDIT THE "STEP 4 - EDIT HERE" BLOCK BELOW. Nothing else.
+#
+#  STEP 1 - AZURE PORTAL: create the App Service
+#    Create a resource -> Web App
+#      Publish .......... Code
+#      Runtime stack .... .NET 10
+#      Operating System . Windows   (needed for WebJobs / the Worker)
+#    Click Create. Write down the app NAME (e.g. sapi-api).
+#
+#  STEP 2 - AZURE PORTAL: connect it to GitHub
+#    App Service -> Deployment Center
+#      Source ........... GitHub  (sign in, pick YOUR repo, branch: main)
+#      Authentication ... User-assigned identity
+#    Click Save. Azure now automatically:
+#      a) adds 3 secrets to your GitHub repo:
+#         AZUREAPPSERVICE_CLIENTID_<SOMETHING>
+#         AZUREAPPSERVICE_TENANTID_<SOMETHING>
+#         AZUREAPPSERVICE_SUBSCRIPTIONID_<SOMETHING>
+#      b) adds its own workflow file in .github/workflows/
+#
+#  STEP 3 - YOUR REPO: replace Azure's workflow with this one
+#    a) Open the workflow file Azure created in .github/workflows/
+#       (name starts with main_<your-app-name>...).
+#    b) In the "Login to Azure" step copy the 3 secret NAMES
+#       (the text after  secrets.  e.g. AZUREAPPSERVICE_CLIENTID_0AC13...).
+#    c) Replace ALL content of that file with this template.
+#
+#  STEP 4 - fill in the "EDIT HERE" block below.
+#
+#  STEP 5 - AZURE PORTAL: App Service -> Settings -> Environment variables
+#    add the API settings, e.g. MongoDb__ConnectionString,
+#    MongoDb__DatabaseName, AzureAd__TenantId, AzureAd__ClientId,
+#    AzureAd__Audience, Cors__AllowedOrigins__0 (= your UI url),
+#    Azure__SignalR__ConnectionString, Worker__...  -> Apply.
+#    (GitHub secrets are NOT passed to the running app.)
+#
+#  STEP 6 - commit + push to main. Watch it run: GitHub -> Actions tab.
 # =====================================================================
 
 name: Build and deploy API to Azure Web App
@@ -23,17 +46,23 @@ on:
   push:
     branches:
       - main
-    paths:
-      - 'WebApi/**'
-      - '.github/workflows/api.yml'
-  workflow_dispatch:
+  workflow_dispatch:   # lets you start it manually from the Actions tab
 
 env:
-  # ---------------- CHANGE ME ----------------
-  AZURE_WEBAPP_NAME: your-app-service-name                                   # App Service name from Azure
-  API_PROJECT: WebApi/PartsOrderTracker.Api/PartsOrderTracker.Api.csproj    # Path to your API .csproj
-  DOTNET_VERSION: '10.0.x'                                                   # .NET version
-  # -------------- END CHANGE ME --------------
+  # ===================== STEP 4 - EDIT HERE ==========================
+  # App Service name from step 1:
+  AZURE_WEBAPP_NAME: your-app-service-name
+
+  # Secret NAMES from step 3b (the names, NOT the values):
+  CLIENTID_SECRET_NAME: AZUREAPPSERVICE_CLIENTID_CHANGE_ME
+  TENANTID_SECRET_NAME: AZUREAPPSERVICE_TENANTID_CHANGE_ME
+  SUBSCRIPTIONID_SECRET_NAME: AZUREAPPSERVICE_SUBSCRIPTIONID_CHANGE_ME
+
+  # Usually no change needed if you use the workshop repo:
+  API_PROJECT: WebApi/PartsOrderTracker.Api/PartsOrderTracker.Api.csproj
+  DOTNET_VERSION: '10.0.x'
+  # =================== END OF EDIT HERE ==============================
+  # Do not change anything below this line.
 
 jobs:
   build:
@@ -66,6 +95,9 @@ jobs:
   deploy:
     runs-on: windows-latest
     needs: build
+    permissions:
+      id-token: write
+      contents: read
     steps:
       - name: Download artifact
         uses: actions/download-artifact@v4
@@ -73,10 +105,16 @@ jobs:
           name: api-app
           path: publish
 
+      - name: Login to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets[env.CLIENTID_SECRET_NAME] }}
+          tenant-id: ${{ secrets[env.TENANTID_SECRET_NAME] }}
+          subscription-id: ${{ secrets[env.SUBSCRIPTIONID_SECRET_NAME] }}
+
       - name: Deploy to Azure Web App
         uses: azure/webapps-deploy@v3
         with:
           app-name: ${{ env.AZURE_WEBAPP_NAME }}
           slot-name: 'Production'
           package: publish
-          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}

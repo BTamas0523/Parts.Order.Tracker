@@ -1,27 +1,41 @@
 # =====================================================================
-# UI WORKFLOW TEMPLATE (Blazor WASM on Azure Static Web Apps)
+#  UI DEPLOY WORKFLOW  (Blazor WebAssembly -> Azure Static Web Apps)
 # =====================================================================
-# 1. AZURE: Create a Static Web App (Plan: Free, Deployment source: GitHub,
-#    select your repo and branch main). Azure will automatically:
-#      - add a repo secret named AZURE_STATIC_WEB_APPS_API_TOKEN_<RANDOM_NAME>
-#      - commit its own workflow file to .github/workflows/
-# 2. GITHUB: COPY THE SECRET NAME. Open the workflow file Azure generated in
-#    .github/workflows/ (or Repo -> Settings -> Secrets and variables ->
-#    Actions) and copy the full secret name, e.g.
-#    AZURE_STATIC_WEB_APPS_API_TOKEN_LEMON_FOREST_0EF155A1E
-#    Paste it in the "Deploy to Static Web App" step at the bottom of this
-#    file, replacing YOUR_SWA_TOKEN_SECRET. Do not paste the token value.
-#    Then delete the Azure-generated workflow file so only one workflow runs.
-# 3. GITHUB: Repo -> Settings -> Secrets and variables -> Actions ->
-#    New repository secret. Create these 4 secrets:
-#       ENTRA_TENANT_ID                  = Entra ID Directory (tenant) ID
-#       ENTRA_CLIENT_ID                  = Entra app registration client ID (UI)
-#       API_BASE_URL                     = https://<your-app-service>.azurewebsites.net
-#       API_SCOPE                        = api://<api-client-id>/<scope-name>
-# 4. Copy this file to .github/workflows/ui.yml
-# 5. Change ONLY the values in the "CHANGE ME" block below.
-# 6. Commit and push to main. Check the Actions tab.
-# 7. In Entra ID, add your Static Web App URL as a SPA redirect URI.
+#  YOU ONLY EDIT THE "STEP 4 - EDIT HERE" BLOCK BELOW. Nothing else.
+#
+#  STEP 1 - AZURE PORTAL: create the Static Web App
+#    Create a resource -> Static Web App
+#      Plan type ........ Free
+#      Source ........... GitHub  (sign in, pick YOUR repo, branch: main)
+#      Build preset ..... Custom (values do not matter, we replace the file)
+#    Click Create. Azure now automatically:
+#      a) adds a secret to your GitHub repo called
+#         AZURE_STATIC_WEB_APPS_API_TOKEN_<SOMETHING>
+#      b) adds its own workflow file in .github/workflows/
+#
+#  STEP 2 - GITHUB: create the app settings secrets
+#    Repo -> Settings -> Secrets and variables -> Actions
+#    -> New repository secret. Create these 4 (exact names):
+#      ENTRA_TENANT_ID  = Entra ID -> Overview -> Tenant ID
+#      ENTRA_CLIENT_ID  = Entra ID -> App registrations -> UI app -> Client ID
+#      API_BASE_URL     = https://<your-api-app-service>.azurewebsites.net
+#      API_SCOPE        = api://<api-client-id>/<scope-name>
+#
+#  STEP 3 - YOUR REPO: replace Azure's workflow with this one
+#    a) Open the workflow file Azure created in .github/workflows/
+#       (name starts with azure-static-web-apps-...).
+#    b) Find the line  azure_static_web_apps_api_token: ${{ secrets.XXXX }}
+#       and copy the secret NAME (XXXX), e.g.
+#       AZURE_STATIC_WEB_APPS_API_TOKEN_LEMON_FOREST_0EF155A1E
+#    c) Replace ALL content of that file with this template.
+#
+#  STEP 4 - fill in the "EDIT HERE" block below (paste the name from 3b).
+#
+#  STEP 5 - commit + push to main. Watch it run: GitHub -> Actions tab.
+#
+#  STEP 6 - Entra ID -> App registrations -> UI app -> Authentication:
+#    add https://<your-static-web-app-url>/authentication/login-callback
+#    as a "Single-page application" redirect URI.
 # =====================================================================
 
 name: Build and deploy UI to Azure Static Web Apps
@@ -30,17 +44,19 @@ on:
   push:
     branches:
       - main
-    paths:
-      - 'UI/**'
-      - '.github/workflows/ui.yml'
-  workflow_dispatch:
+  workflow_dispatch:   # lets you start it manually from the Actions tab
 
 env:
-  # ---------------- CHANGE ME ----------------
-  UI_PROJECT: UI/UI.csproj                       # Path to your Blazor .csproj
-  UI_SETTINGS_FILE: UI/wwwroot/appsettings.json  # Settings file generated at build time
-  DOTNET_VERSION: '10.0.x'                       # .NET version
-  # -------------- END CHANGE ME --------------
+  # ===================== STEP 4 - EDIT HERE ==========================
+  # Secret NAME from step 3b (the name, NOT the token value):
+  SWA_TOKEN_SECRET_NAME: AZURE_STATIC_WEB_APPS_API_TOKEN_CHANGE_ME
+
+  # Usually no change needed if you use the workshop repo:
+  UI_PROJECT: UI/UI.csproj                       # path to the Blazor .csproj
+  UI_SETTINGS_FILE: UI/wwwroot/appsettings.json  # generated during build
+  DOTNET_VERSION: '10.0.x'
+  # =================== END OF EDIT HERE ==============================
+  # Do not change anything below this line.
 
 jobs:
   build_and_deploy:
@@ -88,7 +104,7 @@ jobs:
       - name: Deploy to Static Web App
         uses: Azure/static-web-apps-deploy@v1
         with:
-          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_LEMON_FOREST_0EF155A1E }}  # <-- CHANGE ME: secret name copied from GitHub (step 2)
+          azure_static_web_apps_api_token: ${{ secrets[env.SWA_TOKEN_SECRET_NAME] }}
           github_id_token: ${{ steps.idtoken.outputs.result }}
           action: upload
           skip_app_build: true

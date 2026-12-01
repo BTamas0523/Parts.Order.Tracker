@@ -25,6 +25,7 @@ on:
       - main
     paths:
       - 'WebApi/**'
+      - 'Worker/**'
       - '.github/workflows/main_sapi-api.yml'
   workflow_dispatch:
 
@@ -32,6 +33,7 @@ env:
   # ---------------- CHANGE ME ----------------
   AZURE_WEBAPP_NAME: sapi-api 
   API_PROJECT: WebApi/PartsOrderTracker.Api/PartsOrderTracker.Api.csproj    # Path to your API .csproj
+  WORKER_PROJECT: Worker/PartsOrderTracker.Worker/PartsOrderTracker.Worker.csproj
   DOTNET_VERSION: '10.0.x'                                                   # .NET version
   # -------------- END CHANGE ME --------------
 
@@ -56,6 +58,9 @@ jobs:
 
       - name: Publish
         run: dotnet publish ${{ env.API_PROJECT }} -c Release --no-build -o ${{ github.workspace }}/publish
+
+      - name: Publish Worker as continuous WebJob
+        run: dotnet publish ${{ env.WORKER_PROJECT }} -c Release -o ${{ github.workspace }}/publish/App_Data/jobs/continuous/OrderWorker
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

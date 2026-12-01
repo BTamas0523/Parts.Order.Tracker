@@ -1,65 +1,82 @@
-# Docs for the Azure Web Apps Deploy action: https://github.com/Azure/webapps-deploy
-# More GitHub Actions for Azure: https://github.com/Azure/actions
+# =====================================================================
+# API WORKFLOW TEMPLATE (Azure App Service)
+# =====================================================================
+# 1. AZURE: Create an App Service (Publish: Code, Runtime stack: .NET 10,
+#    OS: Windows - needed for WebJobs). Do NOT
+#    Note the App Service name.
+# 2. AZURE: App Service -> Overview -> "Get publish profile" (downloads a
+#    .PublishSettings file). Open it in a text editor and copy ALL content.
+#    (If disabled: Settings -> Configuration -> General settings ->
+#    turn "SCM Basic Auth Publishing Credentials" ON, save, then retry.)
+# 3. GITHUB: Repo -> Settings -> Secrets and variables -> Actions ->
+#    New repository secret
+#       Name:  AZURE_WEBAPP_PUBLISH_PROFILE
+#       Value: (paste the publish profile content)
+# 4. Copy this file to .github/workflows/api.yml
+# 5. Change ONLY the values in the "CHANGE ME" block below.
+# 6. Commit and push to main. Check the Actions tab.
+# =====================================================================
 
-name: Build and deploy ASP.Net Core app to Azure Web App - sapi-api
+name: Build and deploy API to Azure Web App
 
 on:
   push:
     branches:
-      - 'main'
+      - main
+    paths:
+      - 'WebApi/**'
+      - '.github/workflows/api.yml'
   workflow_dispatch:
+
+env:
+  # ---------------- CHANGE ME ----------------
+  AZURE_WEBAPP_NAME: your-app-service-name                                   # App Service name from Azure
+  API_PROJECT: WebApi/PartsOrderTracker.Api/PartsOrderTracker.Api.csproj    # Path to your API .csproj
+  DOTNET_VERSION: '10.0.x'                                                   # .NET version
+  # -------------- END CHANGE ME --------------
 
 jobs:
   build:
     runs-on: windows-latest
     permissions:
-      contents: read #This is required for actions/checkout
-
+      contents: read
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up .NET Core
+      - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.x'
+          dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      - name: Build with dotnet
-        run: dotnet build --configuration Release
+      - name: Restore
+        run: dotnet restore ${{ env.API_PROJECT }}
 
-      - name: dotnet publish
-        run: dotnet publish -c Release -o "${{env.DOTNET_ROOT}}/myapp"
+      - name: Build
+        run: dotnet build ${{ env.API_PROJECT }} --configuration Release --no-restore
 
-      - name: Upload artifact for deployment job
+      - name: Publish
+        run: dotnet publish ${{ env.API_PROJECT }} -c Release --no-build -o ${{ github.workspace }}/publish
+
+      - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: .net-app
-          path: ${{env.DOTNET_ROOT}}/myapp
+          name: api-app
+          path: ${{ github.workspace }}/publish
 
   deploy:
     runs-on: windows-latest
     needs: build
-    permissions:
-      id-token: write #This is required for requesting the JWT
-      contents: read #This is required for actions/checkout
-
     steps:
-      - name: Download artifact from build job
+      - name: Download artifact
         uses: actions/download-artifact@v4
         with:
-          name: .net-app
-      
-      - name: Login to Azure
-        uses: azure/login@v2
-        with:
-          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_0AC1389CCADB4A3CB1C75B0792C56288 }}
-          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_C4EAE74934FA40A09D82D9BBE07A9F13 }}
-          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_A09D1A57B5F04E15BE0A07F8D94DABFD }}
+          name: api-app
+          path: publish
 
       - name: Deploy to Azure Web App
-        id: deploy-to-webapp
         uses: azure/webapps-deploy@v3
         with:
-          app-name: 'sapi-api'
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
           slot-name: 'Production'
-          package: .
-          
+          package: publish
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}

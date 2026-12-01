@@ -1,8 +1,23 @@
-# TEMPLATE - not active. Copy into .github/workflows/ and replace the placeholder:
-#   YOUR_SWA_TOKEN_SECRET -> the secret name Azure created in your repo
-#                            (e.g. AZURE_STATIC_WEB_APPS_API_TOKEN_JOLLY_WAVE_07A6E1C03)
-# Also add repo secrets: ENTRA_TENANT_ID, ENTRA_CLIENT_ID, API_BASE_URL, API_SCOPE
-# Then delete the workflow file Azure generated so only one workflow runs.
+# =====================================================================
+# UI WORKFLOW TEMPLATE (Blazor WASM on Azure Static Web Apps)
+# =====================================================================
+# 1. AZURE: Create a Static Web App (Plan: Free, Deployment source: Other).
+#    Do NOT connect GitHub in the portal wizard (it would generate its own
+#    workflow file).
+# 2. AZURE: Static Web App -> Overview -> "Manage deployment token" ->
+#    copy the token.
+# 3. GITHUB: Repo -> Settings -> Secrets and variables -> Actions ->
+#    New repository secret. Create these 5 secrets:
+#       AZURE_STATIC_WEB_APPS_API_TOKEN  = the deployment token from step 2
+#       ENTRA_TENANT_ID                  = Entra ID Directory (tenant) ID
+#       ENTRA_CLIENT_ID                  = Entra app registration client ID (UI)
+#       API_BASE_URL                     = https://<your-app-service>.azurewebsites.net
+#       API_SCOPE                        = api://<api-client-id>/<scope-name>
+# 4. Copy this file to .github/workflows/ui.yml
+# 5. Change ONLY the values in the "CHANGE ME" block below.
+# 6. Commit and push to main. Check the Actions tab.
+# 7. In Entra ID, add your Static Web App URL as a SPA redirect URI.
+# =====================================================================
 
 name: Build and deploy UI to Azure Static Web Apps
 
@@ -12,8 +27,15 @@ on:
       - main
     paths:
       - 'UI/**'
-      - '.github/workflows/**'
+      - '.github/workflows/ui.yml'
   workflow_dispatch:
+
+env:
+  # ---------------- CHANGE ME ----------------
+  UI_PROJECT: UI/UI.csproj                       # Path to your Blazor .csproj
+  UI_SETTINGS_FILE: UI/wwwroot/appsettings.json  # Settings file generated at build time
+  DOTNET_VERSION: '10.0.x'                       # .NET version
+  # -------------- END CHANGE ME --------------
 
 jobs:
   build_and_deploy:
@@ -31,11 +53,11 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Inject Entra ID settings
         run: |
-          cat > UI/wwwroot/appsettings.json <<EOF
+          cat > "$UI_SETTINGS_FILE" <<EOF
           {
             "AzureAd": {
               "Authority": "https://login.microsoftonline.com/$ENTRA_TENANT_ID",
@@ -48,12 +70,12 @@ jobs:
           EOF
 
       - name: Publish Blazor WASM
-        run: dotnet publish UI/UI.csproj -c Release -o publish/ui
+        run: dotnet publish "$UI_PROJECT" -c Release -o publish/ui
 
       - name: Deploy to Static Web App
         uses: Azure/static-web-apps-deploy@v1
         with:
-          azure_static_web_apps_api_token: ${{ secrets.YOUR_SWA_TOKEN_SECRET }}
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
           action: upload
           skip_app_build: true
           app_location: publish/ui/wwwroot

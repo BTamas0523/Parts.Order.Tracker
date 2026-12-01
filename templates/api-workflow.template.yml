@@ -1,8 +1,21 @@
-# TEMPLATE - not active. Copy into .github/workflows/ and replace the two placeholders:
-#   <YOUR_APP_NAME>             -> your Azure App Service name
-#   YOUR_PUBLISH_PROFILE_SECRET -> the secret name Azure created in your repo
-#                                  (e.g. AZUREAPPSERVICE_PUBLISHPROFILE_7C4BF789AB...)
-# Then delete the workflow file Azure generated so only one workflow runs.
+# =====================================================================
+# API WORKFLOW TEMPLATE (Azure App Service)
+# =====================================================================
+# 1. AZURE: Create an App Service (Publish: Code, Runtime stack: .NET 10,
+#    OS: Windows - needed for WebJobs). Do NOT
+#    Note the App Service name.
+# 2. AZURE: App Service -> Overview -> "Get publish profile" (downloads a
+#    .PublishSettings file). Open it in a text editor and copy ALL content.
+#    (If disabled: Settings -> Configuration -> General settings ->
+#    turn "SCM Basic Auth Publishing Credentials" ON, save, then retry.)
+# 3. GITHUB: Repo -> Settings -> Secrets and variables -> Actions ->
+#    New repository secret
+#       Name:  AZURE_WEBAPP_PUBLISH_PROFILE
+#       Value: (paste the publish profile content)
+# 4. Copy this file to .github/workflows/api.yml
+# 5. Change ONLY the values in the "CHANGE ME" block below.
+# 6. Commit and push to main. Check the Actions tab.
+# =====================================================================
 
 name: Build and deploy API to Azure Web App
 
@@ -12,15 +25,19 @@ on:
       - main
     paths:
       - 'WebApi/**'
-      - '.github/workflows/**'
+      - '.github/workflows/api.yml'
   workflow_dispatch:
 
 env:
-  API_PROJECT: WebApi/PartsOrderTracker.Api/PartsOrderTracker.Api.csproj
+  # ---------------- CHANGE ME ----------------
+  AZURE_WEBAPP_NAME: your-app-service-name                                   # App Service name from Azure
+  API_PROJECT: WebApi/PartsOrderTracker.Api/PartsOrderTracker.Api.csproj    # Path to your API .csproj
+  DOTNET_VERSION: '10.0.x'                                                   # .NET version
+  # -------------- END CHANGE ME --------------
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     permissions:
       contents: read
     steps:
@@ -29,7 +46,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Restore
         run: dotnet restore ${{ env.API_PROJECT }}
@@ -38,27 +55,28 @@ jobs:
         run: dotnet build ${{ env.API_PROJECT }} --configuration Release --no-restore
 
       - name: Publish
-        run: dotnet publish ${{ env.API_PROJECT }} -c Release --no-build -o ${{ env.DOTNET_ROOT }}/myapp
+        run: dotnet publish ${{ env.API_PROJECT }} -c Release --no-build -o ${{ github.workspace }}/publish
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: .net-app
-          path: ${{ env.DOTNET_ROOT }}/myapp
+          name: api-app
+          path: ${{ github.workspace }}/publish
 
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     needs: build
     steps:
       - name: Download artifact
         uses: actions/download-artifact@v4
         with:
-          name: .net-app
+          name: api-app
+          path: publish
 
       - name: Deploy to Azure Web App
         uses: azure/webapps-deploy@v3
         with:
-          app-name: '<YOUR_APP_NAME>'
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
           slot-name: 'Production'
-          package: .
-          publish-profile: ${{ secrets.YOUR_PUBLISH_PROFILE_SECRET }}
+          package: publish
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}

@@ -1,0 +1,60 @@
+# TEMPLATE - not active. Copy into .github/workflows/ and replace the placeholder:
+#   YOUR_SWA_TOKEN_SECRET -> the secret name Azure created in your repo
+#                            (e.g. AZURE_STATIC_WEB_APPS_API_TOKEN_JOLLY_WAVE_07A6E1C03)
+# Also add repo secrets: ENTRA_TENANT_ID, ENTRA_CLIENT_ID, API_BASE_URL, API_SCOPE
+# Then delete the workflow file Azure generated so only one workflow runs.
+
+name: Build and deploy UI to Azure Static Web Apps
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'UI/**'
+      - '.github/workflows/**'
+  workflow_dispatch:
+
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      ENTRA_TENANT_ID: ${{ secrets.ENTRA_TENANT_ID }}
+      ENTRA_CLIENT_ID: ${{ secrets.ENTRA_CLIENT_ID }}
+      API_BASE_URL: ${{ secrets.API_BASE_URL }}
+      API_SCOPE: ${{ secrets.API_SCOPE }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Inject Entra ID settings
+        run: |
+          cat > UI/wwwroot/appsettings.json <<EOF
+          {
+            "AzureAd": {
+              "Authority": "https://login.microsoftonline.com/$ENTRA_TENANT_ID",
+              "ClientId": "$ENTRA_CLIENT_ID",
+              "ValidateAuthority": true
+            },
+            "ApiBaseUrl": "$API_BASE_URL",
+            "ApiScope": "$API_SCOPE"
+          }
+          EOF
+
+      - name: Publish Blazor WASM
+        run: dotnet publish UI/UI.csproj -c Release -o publish/ui
+
+      - name: Deploy to Static Web App
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.YOUR_SWA_TOKEN_SECRET }}
+          action: upload
+          skip_app_build: true
+          app_location: publish/ui/wwwroot
+          output_location: ""

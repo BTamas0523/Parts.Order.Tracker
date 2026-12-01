@@ -1,0 +1,64 @@
+# TEMPLATE - not active. Copy into .github/workflows/ and replace the two placeholders:
+#   <YOUR_APP_NAME>             -> your Azure App Service name
+#   YOUR_PUBLISH_PROFILE_SECRET -> the secret name Azure created in your repo
+#                                  (e.g. AZUREAPPSERVICE_PUBLISHPROFILE_7C4BF789AB...)
+# Then delete the workflow file Azure generated so only one workflow runs.
+
+name: Build and deploy API to Azure Web App
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'WebApi/**'
+      - '.github/workflows/**'
+  workflow_dispatch:
+
+env:
+  API_PROJECT: WebApi/PartsOrderTracker.Api/PartsOrderTracker.Api.csproj
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore ${{ env.API_PROJECT }}
+
+      - name: Build
+        run: dotnet build ${{ env.API_PROJECT }} --configuration Release --no-restore
+
+      - name: Publish
+        run: dotnet publish ${{ env.API_PROJECT }} -c Release --no-build -o ${{ env.DOTNET_ROOT }}/myapp
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: .net-app
+          path: ${{ env.DOTNET_ROOT }}/myapp
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: .net-app
+
+      - name: Deploy to Azure Web App
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: '<YOUR_APP_NAME>'
+          slot-name: 'Production'
+          package: .
+          publish-profile: ${{ secrets.YOUR_PUBLISH_PROFILE_SECRET }}

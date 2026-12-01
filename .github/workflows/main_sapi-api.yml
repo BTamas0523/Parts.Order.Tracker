@@ -83,6 +83,48 @@ jobs:
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_C4EAE74934FA40A09D82D9BBE07A9F13 }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_A09D1A57B5F04E15BE0A07F8D94DABFD }}
 
+      - name: Copy GitHub secrets to App Service settings
+        uses: azure/appservice-settings@v1
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          mask-inputs: true
+          app-settings-json: |
+            [
+              { "name": "MongoDb__ConnectionString",        "value": "${{ secrets.MONGODB__CONNECTIONSTRING }}",        "slotSetting": false },
+              { "name": "MongoDb__DatabaseName",            "value": "${{ secrets.MONGODB__DATABASENAME }}",            "slotSetting": false },
+              { "name": "AzureAd__Instance",                "value": "https://login.microsoftonline.com/",              "slotSetting": false },
+              { "name": "AzureAd__TenantId",                "value": "${{ secrets.AZUREAD__TENANTID }}",                "slotSetting": false },
+              { "name": "AzureAd__ClientId",                "value": "${{ secrets.AZUREAD__CLIENTID }}",                "slotSetting": false },
+              { "name": "AzureAd__Audience",                "value": "${{ secrets.AZUREAD__AUDIENCE }}",                "slotSetting": false },
+              { "name": "Azure__SignalR__ConnectionString", "value": "${{ secrets.AZURE__SIGNALR__CONNECTIONSTRING }}", "slotSetting": false },
+              { "name": "Cors__AllowedOrigins__0",          "value": "${{ secrets.CORS__ALLOWEDORIGINS__0 }}",          "slotSetting": false },
+              { "name": "Worker__BatchSize",                "value": "${{ secrets.WORKER__BATCHSIZE }}",                "slotSetting": false },
+              { "name": "Worker__ErrorDelaySeconds",        "value": "${{ secrets.WORKER__ERRORDELAYSECONDS }}",        "slotSetting": false },
+              { "name": "Worker__PollIntervalSeconds",      "value": "${{ secrets.WORKER__POLLINTERVALSECONDS }}",      "slotSetting": false },
+              { "name": "Worker__ProcessingDelaySeconds",   "value": "${{ secrets.WORKER__PROCESSINGDELAYSECONDS }}",   "slotSetting": false }
+            ]
+
+      - name: Copy GitHub secrets to App Service settings
+        uses: azure/appservice-settings@v1
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          mask-inputs: true
+          app-settings-json: |
+            [
+              { "name": "MongoDb__ConnectionString",        "value": "${{ secrets.MONGODB__CONNECTIONSTRING }}",        "slotSetting": false },
+              { "name": "MongoDb__DatabaseName",            "value": "${{ secrets.MONGODB__DATABASENAME }}",            "slotSetting": false },
+              { "name": "AzureAd__Instance",                "value": "https://login.microsoftonline.com/",              "slotSetting": false },
+              { "name": "AzureAd__TenantId",                "value": "${{ secrets.AZUREAD__TENANTID }}",                "slotSetting": false },
+              { "name": "AzureAd__ClientId",                "value": "${{ secrets.AZUREAD__CLIENTID }}",                "slotSetting": false },
+              { "name": "AzureAd__Audience",                "value": "${{ secrets.AZUREAD__AUDIENCE }}",                "slotSetting": false },
+              { "name": "Azure__SignalR__ConnectionString", "value": "${{ secrets.AZURE__SIGNALR__CONNECTIONSTRING }}", "slotSetting": false },
+              { "name": "Cors__AllowedOrigins__0",          "value": "${{ secrets.CORS__ALLOWEDORIGINS__0 }}",          "slotSetting": false },
+              { "name": "Worker__BatchSize",                "value": "${{ secrets.WORKER__BATCHSIZE }}",                "slotSetting": false },
+              { "name": "Worker__ErrorDelaySeconds",        "value": "${{ secrets.WORKER__ERRORDELAYSECONDS }}",        "slotSetting": false },
+              { "name": "Worker__PollIntervalSeconds",      "value": "${{ secrets.WORKER__POLLINTERVALSECONDS }}",      "slotSetting": false },
+              { "name": "Worker__ProcessingDelaySeconds",   "value": "${{ secrets.WORKER__PROCESSINGDELAYSECONDS }}",   "slotSetting": false }
+            ]
+
       - name: Deploy to Azure Web App
         uses: azure/webapps-deploy@v3
         with:

@@ -30,12 +30,21 @@
 #
 #  STEP 4 - fill in the "EDIT HERE" block below.
 #
-#  STEP 5 - AZURE PORTAL: App Service -> Settings -> Environment variables
-#    add the API settings, e.g. MongoDb__ConnectionString,
-#    MongoDb__DatabaseName, AzureAd__TenantId, AzureAd__ClientId,
-#    AzureAd__Audience, Cors__AllowedOrigins__0 (= your UI url),
-#    Azure__SignalR__ConnectionString, Worker__...  -> Apply.
-#    (GitHub secrets are NOT passed to the running app.)
+#  STEP 5 - GITHUB: Repo -> Settings -> Secrets and variables -> Actions
+#    -> New repository secret. Create these (exact names). The workflow
+#    copies them into the App Service settings on every deploy:
+#      MONGODB__CONNECTIONSTRING        = MongoDB connection string
+#      MONGODB__DATABASENAME            = database name
+#      AZUREAD__TENANTID                = Entra tenant ID
+#      AZUREAD__CLIENTID                = API app registration client ID
+#      AZUREAD__AUDIENCE                = api://<api-client-id>
+#      AZURE__SIGNALR__CONNECTIONSTRING = Azure SignalR -> Keys -> Connection string
+#      CORS__ALLOWEDORIGINS__0          = your UI url, e.g.
+#                                         https://xxx.azurestaticapps.net
+#                                         (no trailing slash)
+#      WORKER__BATCHSIZE, WORKER__ERRORDELAYSECONDS,
+#      WORKER__POLLINTERVALSECONDS, WORKER__PROCESSINGDELAYSECONDS
+#    Do NOT edit these in the Azure portal - the next deploy overwrites them.
 #
 #  STEP 6 - commit + push to main. Watch it run: GitHub -> Actions tab.
 # =====================================================================
@@ -111,6 +120,27 @@ jobs:
           client-id: ${{ secrets[env.CLIENTID_SECRET_NAME] }}
           tenant-id: ${{ secrets[env.TENANTID_SECRET_NAME] }}
           subscription-id: ${{ secrets[env.SUBSCRIPTIONID_SECRET_NAME] }}
+
+      - name: Copy GitHub secrets to App Service settings
+        uses: azure/appservice-settings@v1
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          mask-inputs: true
+          app-settings-json: |
+            [
+              { "name": "MongoDb__ConnectionString",        "value": "${{ secrets.MONGODB__CONNECTIONSTRING }}",        "slotSetting": false },
+              { "name": "MongoDb__DatabaseName",            "value": "${{ secrets.MONGODB__DATABASENAME }}",            "slotSetting": false },
+              { "name": "AzureAd__Instance",                "value": "https://login.microsoftonline.com/",              "slotSetting": false },
+              { "name": "AzureAd__TenantId",                "value": "${{ secrets.AZUREAD__TENANTID }}",                "slotSetting": false },
+              { "name": "AzureAd__ClientId",                "value": "${{ secrets.AZUREAD__CLIENTID }}",                "slotSetting": false },
+              { "name": "AzureAd__Audience",                "value": "${{ secrets.AZUREAD__AUDIENCE }}",                "slotSetting": false },
+              { "name": "Azure__SignalR__ConnectionString", "value": "${{ secrets.AZURE__SIGNALR__CONNECTIONSTRING }}", "slotSetting": false },
+              { "name": "Cors__AllowedOrigins__0",          "value": "${{ secrets.CORS__ALLOWEDORIGINS__0 }}",          "slotSetting": false },
+              { "name": "Worker__BatchSize",                "value": "${{ secrets.WORKER__BATCHSIZE }}",                "slotSetting": false },
+              { "name": "Worker__ErrorDelaySeconds",        "value": "${{ secrets.WORKER__ERRORDELAYSECONDS }}",        "slotSetting": false },
+              { "name": "Worker__PollIntervalSeconds",      "value": "${{ secrets.WORKER__POLLINTERVALSECONDS }}",      "slotSetting": false },
+              { "name": "Worker__ProcessingDelaySeconds",   "value": "${{ secrets.WORKER__PROCESSINGDELAYSECONDS }}",   "slotSetting": false }
+            ]
 
       - name: Deploy to Azure Web App
         uses: azure/webapps-deploy@v3

@@ -1,14 +1,19 @@
 # =====================================================================
 # UI WORKFLOW TEMPLATE (Blazor WASM on Azure Static Web Apps)
 # =====================================================================
-# 1. AZURE: Create a Static Web App (Plan: Free, Deployment source: Other).
-#    Do NOT connect GitHub in the portal wizard (it would generate its own
-#    workflow file).
-# 2. AZURE: Static Web App -> Overview -> "Manage deployment token" ->
-#    copy the token.
+# 1. AZURE: Create a Static Web App (Plan: Free, Deployment source: GitHub,
+#    select your repo and branch main). Azure will automatically:
+#      - add a repo secret named AZURE_STATIC_WEB_APPS_API_TOKEN_<RANDOM_NAME>
+#      - commit its own workflow file to .github/workflows/
+# 2. GITHUB: COPY THE SECRET NAME. Open the workflow file Azure generated in
+#    .github/workflows/ (or Repo -> Settings -> Secrets and variables ->
+#    Actions) and copy the full secret name, e.g.
+#    AZURE_STATIC_WEB_APPS_API_TOKEN_LEMON_FOREST_0EF155A1E
+#    Paste it in the "Deploy to Static Web App" step at the bottom of this
+#    file, replacing YOUR_SWA_TOKEN_SECRET. Do not paste the token value.
+#    Then delete the Azure-generated workflow file so only one workflow runs.
 # 3. GITHUB: Repo -> Settings -> Secrets and variables -> Actions ->
-#    New repository secret. Create these 5 secrets:
-#       AZURE_STATIC_WEB_APPS_API_TOKEN  = the deployment token from step 2
+#    New repository secret. Create these 4 secrets:
 #       ENTRA_TENANT_ID                  = Entra ID Directory (tenant) ID
 #       ENTRA_CLIENT_ID                  = Entra app registration client ID (UI)
 #       API_BASE_URL                     = https://<your-app-service>.azurewebsites.net
@@ -75,7 +80,7 @@ jobs:
       - name: Deploy to Static Web App
         uses: Azure/static-web-apps-deploy@v1
         with:
-          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_LEMON_FOREST_0EF155A1E }}  # <-- CHANGE ME: secret name copied from GitHub (step 2)
           action: upload
           skip_app_build: true
           app_location: publish/ui/wwwroot
